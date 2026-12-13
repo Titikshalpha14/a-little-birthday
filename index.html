@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>A Little Birthday Celebration</title>
+<style>
+:root{--ink:#39352f;--cream:#fbf7ef;--rose:#e9b9b6;--gold:#c9a66b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f7eee8;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at center,rgba(255,250,244,.83),rgba(255,246,239,.55) 55%,rgba(70,49,47,.16));transition:opacity .8s,visibility .8s}
+.panel{width:min(440px,100%);padding:34px 28px 30px;text-align:center;background:rgba(255,253,248,.91);border:1px solid rgba(201,166,107,.55);box-shadow:0 24px 80px #6b4a3b22;border-radius:24px;backdrop-filter:blur(12px)}
+.eyebrow{font:11px Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#9b8060}.panel h1{font-size:clamp(32px,7vw,48px);font-weight:normal;line-height:1.05;margin:15px 0 12px}.panel p{font-size:16px;line-height:1.55;color:#74665c;margin:0 0 23px}input{width:100%;padding:15px 16px;border:1px solid #ddcdbb;border-radius:12px;background:#fffdfa;font:16px Arial,sans-serif;outline:none;color:var(--ink)}input:focus{border-color:#bd9864;box-shadow:0 0 0 3px #bd986422}button{margin-top:13px;width:100%;border:0;border-radius:12px;padding:15px 18px;background:#4b403a;color:#fffaf2;font:13px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:transform .2s,background .2s}button:hover{background:#675449;transform:translateY(-2px)}
+#intro.hidden{opacity:0;visibility:hidden;pointer-events:none}#welcome{position:fixed;left:50%;top:6%;transform:translateX(-50%);width:min(92%,680px);text-align:center;color:#fffaf1;text-shadow:0 2px 14px #59423899;opacity:0;transition:opacity .9s;pointer-events:none}#welcome.show{opacity:1}#welcome .small{font:11px Arial,sans-serif;letter-spacing:.25em;text-transform:uppercase}#welcome h2{font-size:clamp(27px,5vw,43px);font-weight:normal;margin:8px 0 3px}#welcome p{font-size:16px;margin:0}
+#message{position:fixed;left:50%;bottom:5%;transform:translate(-50%,20px);width:min(90%,520px);padding:18px 22px;text-align:center;border:1px solid #d4b987;border-radius:18px;background:rgba(255,251,244,.94);box-shadow:0 15px 50px #35241f22;opacity:0;transition:all .8s;pointer-events:none}#message.show{opacity:1;transform:translate(-50%,0)}#message strong{display:block;font-size:23px;font-weight:normal;margin-bottom:6px}#message span{font-size:14px;color:#78695e;line-height:1.45}
+#replay{position:fixed;right:18px;bottom:18px;width:auto;margin:0;padding:11px 15px;font-size:10px;opacity:0;pointer-events:none}#replay.show{opacity:1;pointer-events:auto}
+#hint{position:fixed;bottom:18px;left:18px;color:#fff9ef;font:10px Arial,sans-serif;letter-spacing:.12em;text-shadow:0 1px 8px #46332c;opacity:.8}
+@media(max-width:600px){.panel{padding:28px 22px}.overlay{padding:15px}#welcome{top:4%}#message{bottom:7%}#hint{display:none}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="overlay" id="intro"><div class="panel"><div class="eyebrow">A little celebration, just for you</div><h1>You're invited<br>to my birthday!</h1><p>Come on in, take your seat, and enjoy a little slice of my special day. First, what should we call you?</p><form id="guestForm"><input id="guestName" maxlength="24" autocomplete="given-name" placeholder="Your name" aria-label="Your name" required><button type="submit">Enter the celebration</button></form></div></div>
+<div id="welcome"><div class="small">A special guest has arrived</div><h2 id="guestHeading">Welcome!</h2><p>Your seat is ready. ✨</p></div>
+<div id="message"><strong>A slice saved just for you 🍰</strong><span id="messageText">Thank you for being part of my special day. I'm so glad you stopped by!</span></div>
+<button id="replay" type="button">Replay cake moment</button><div id="hint">A LITTLE BIRTHDAY MAGIC · 14 DECEMBER</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const mount=document.querySelector('#scene');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#d8c4bc');scene.fog=new THREE.Fog('#d8c4bc',16,34);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(0,5.2,15.5);camera.lookAt(0,2.25,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#fff5e9','#8d6d67',2.0));
+const key=new THREE.DirectionalLight('#fff0d8',3.0);key.position.set(-5,9,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const warm=new THREE.PointLight('#ffd49d',65,18);warm.position.set(0,5.8,1);scene.add(warm);
+const mat=(color,roughness=.72,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const cream=mat('#f6e9dc'),wall=mat('#e8d4cb'),rose=mat('#d99c9b'),gold=mat('#c49b60',.32,.65),dark=mat('#66504a'),white=mat('#fff9ef'),wood=mat('#9a7160');
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function sphere(r,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cylinder(rt,rb,h,m,x,y,z,seg=32){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+// Ballroom shell and floor
+box(22,.35,18,cream,0,-.2,-1);box(22,10,.35,wall,0,4.8,-8.7);box(.35,10,18,wall,-11,4.8,-1);box(.35,10,18,wall,11,4.8,-1);box(22,.35,18,cream,0,10,-1);
+// decorative wall panels
+for(let x=-8;x<=8;x+=4){box(2.45,5.8,.12,cream,x,3.8,-8.48);box(2.15,5.5,.08,mat('#d8b9ad'),x,3.8,-8.38);box(1.95,5.2,.07,mat('#eadbd1'),x,3.8,-8.32)}
+// tall windows
+for(let x of [-7.9,-3.9,4.1,8.1]){box(1.5,3.6,.06,mat('#b8c7c6',.25),x,4.1,-8.22);box(1.62,.08,.1,gold,x,4.1,-8.1);box(.08,3.7,.1,gold,x,4.1,-8.1)}
+// arches and wall trim
+for(let x=-9;x<=9;x+=3){box(.06,7,.12,gold,x,3.7,-8.05)}box(22,.12,.18,gold,0,7.35,-8.05);
+// rug
+const rug=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.4,.08,64),mat('#c99591'));rug.scale.z=.64;rug.position.set(0,.04,0);rug.receiveShadow=true;scene.add(rug);
+const rugInner=new THREE.Mesh(new THREE.CylinderGeometry(4.9,4.9,.085,64),mat('#ead2c3'));rugInner.scale.z=.64;rugInner.position.set(0,.09,0);scene.add(rugInner);
+// chandelier
+cylinder(.12,.12,1.5,gold,0,8.5,-1);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.07,12,48),gold);ring.position.set(0,7.8,-1);scene.add(ring);for(let i=0;i<8;i++){let a=i*Math.PI/4;const x=Math.cos(a),z=-1+Math.sin(a);cylinder(.035,.035,.65,gold,x,7.35,z);sphere(.16,mat('#ffe2a8',.25),x,7.0,z);}
+// balloons and ribbons
+const balloonColors=['#e7b8b1','#f2dfc7','#cba8a4','#d8c4a0','#f8eee3'];
+for(let i=0;i<18;i++){const side=i%2===0?-1:1;const x=side*(7.4+(i%3)*.8);const z=-3+(i%5)*1.1;const y=2.3+(i%4)*.55;const b=sphere(.38,mat(balloonColors[i%balloonColors.length],.3),x,y,z,.83,1.05,.83);const thread=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,y-.35,z),new THREE.Vector3(x+.12,y-1.15,z)]),new THREE.LineBasicMaterial({color:'#b89a82'}));scene.add(thread);}
+// table, legs, cloth
+cylinder(2.05,2.05,.18,white,0,1.35,1.05,64);cylinder(1.85,1.85,.12,rose,0,1.22,1.05,64);cylinder(.22,.3,1.2,gold,0,.62,1.05);for(let i=0;i<4;i++){let a=i*Math.PI/2+.4;const leg=box(.14,.85,.14,gold,Math.cos(a)*1.3,.45,1.05+Math.sin(a)*1.3)}
+// chair behind table
+const chair= new THREE.Group();const back=new THREE.Mesh(new THREE.BoxGeometry(1.45,1.8,.18),rose);back.position.set(0,2.05,-.25);chair.add(back);const seat=new THREE.Mesh(new THREE.BoxGeometry(1.5,.18,1.05),rose);seat.position.set(0,1.22,.28);chair.add(seat);for(let x of [-.62,.62]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.12,1.15,.12),gold);leg.position.set(x,.62,.55);chair.add(leg)}chair.position.set(0,0,1.8);chair.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(chair);
+// avatar palettes
+const avatars=[{skin:'#f0c7a7',hair:'#4c302b',outfit:'#a9b8a3',accent:'#e9c3bd'},{skin:'#d99f7c',hair:'#29232a',outfit:'#b7a6c9',accent:'#f0d5a5'},{skin:'#f3d6b7',hair:'#9b6043',outfit:'#8ea8b0',accent:'#e7b6a8'},{skin:'#a96f52',hair:'#17191d',outfit:'#d6a36f',accent:'#d7b8d4'},{skin:'#e8b995',hair:'#5d4032',outfit:'#d68f91',accent:'#c6d4b9'},{skin:'#c98e70',hair:'#33242a',outfit:'#829b88',accent:'#edc8a9'}];
+let avatar=new THREE.Group(),cakeGroup=new THREE.Group(),cakeStart=0,hasEntered=false;
+function makeAvatar(data){const g=new THREE.Group();const skin=mat(data.skin),hair=mat(data.hair),outfit=mat(data.outfit),shoe=mat('#6c5148');
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.72,5,12),outfit);torso.position.y=2.0;g.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.48,32,24),skin);head.position.set(0,3.05,0);head.scale.set(.88,1.08,.82);g.add(head);
+const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.5,24,16,0,Math.PI*2,0,Math.PI*.62),hair);hairCap.position.set(0,3.22,-.02);hairCap.scale.set(1.02,1.03,.95);g.add(hairCap);
+// side locks
+for(let s of [-1,1]){const lock=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),hair);lock.position.set(s*.39,3.0,.02);lock.scale.set(.8,1.4,.8);g.add(lock)}
+// eyes and smile
+for(let s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),dark);eye.position.set(s*.16,3.08,.405);g.add(eye);const blush=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),mat('#eaa39a'));blush.position.set(s*.29,2.91,.36);blush.scale.set(1,.55,.25);g.add(blush)}
+const smile=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,8,16,Math.PI),dark);smile.position.set(0,2.87,.405);smile.rotation.z=Math.PI;g.add(smile);
+// seated legs and shoes
+for(let s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,4,10),outfit);leg.position.set(s*.23,1.05,.3);leg.rotation.x=Math.PI/2.7;g.add(leg);const foot=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),shoe);foot.position.set(s*.23,.78,.62);foot.scale.set(1,.65,1.4);g.add(foot)}
+// arms
+for(let s of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.5,4,10),outfit);arm.position.set(s*.53,2.0,.18);arm.rotation.z=s*.55;g.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),skin);hand.position.set(s*.69,1.72,.48);g.add(hand)}
+// bow / accessory
+const bow1=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),mat(data.accent));bow1.scale.set(1,.55,.35);bow1.position.set(-.22,3.52,.05);g.add(bow1);const bow2=bow1.clone();bow2.position.x=.22;g.add(bow2);
+g.position.set(0,0,1.95);g.scale.setScalar(1.05);return g}
+function makeCake(){const g=new THREE.Group();const plate=new THREE.Mesh(new THREE.CylinderGeometry(.55,.58,.08,40),white);plate.position.y=1.55;g.add(plate);const slice=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.48,3,1,false,Math.PI/6),mat('#f1c9a9'));slice.rotation.y=Math.PI/2;slice.position.set(0,1.82,0);g.add(slice);const icing=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.13,3),mat('#fff0df'));icing.rotation.y=Math.PI/2;icing.position.set(0,2.08,0);g.add(icing);for(let i=0;i<3;i++){const berry=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),mat('#bd6670'));berry.position.set((i-1)*.14,2.18,.03);g.add(berry)}const candle=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.22,10),gold);candle.position.set(0,2.23,0);g.add(candle);const flame=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),mat('#ffc96b',.25));flame.scale.set(.65,1.5,.65);flame.position.set(0,2.38,0);g.add(flame);g.position.set(0,0,0);g.scale.setScalar(.001);return g}
+scene.add(avatar);cakeGroup=makeCake();cakeGroup.position.set(.25,0,.8);scene.add(cakeGroup);
+// centerpieces and flowers
+for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const f=sphere(.13,mat(['#e6aeb0','#f6e4cf','#d7b8c8'][i%3]),Math.cos(a)*.42,1.65,1.05+Math.sin(a)*.42);f.scale.set(1,1.5,1)}cylinder(.12,.16,.42,gold,0,1.6,1.05);
+// little twinkling particles
+const particles=[];for(let i=0;i<90;i++){const p=sphere(.025,mat('#fff1c9',.3), (Math.random()-.5)*18,Math.random()*8+.5,(Math.random()-.5)*14-1);p.userData.phase=Math.random()*6.28;p.userData.baseY=p.position.y;particles.push(p)}
+function serveCake(){cakeStart=performance.now();cakeGroup.scale.setScalar(.001);document.querySelector('#message').classList.remove('show');document.querySelector('#replay').classList.remove('show')}
+function enter(name, savedIndex=null){if(hasEntered)return;hasEntered=true;const safe=name.trim().slice(0,24);const chosenIndex=savedIndex===null?Math.floor(Math.random()*avatars.length):savedIndex;const chosen=avatars[chosenIndex];try{localStorage.setItem('birthdayGuest',JSON.stringify({name:safe,avatarIndex:chosenIndex}));}catch(e){}scene.remove(avatar);avatar=makeAvatar(chosen);scene.add(avatar);document.querySelector('#guestHeading').textContent=`Welcome, ${safe}!`;document.querySelector('#messageText').textContent=`Thank you for being part of my special day, ${safe}. Here's a little slice of my birthday, saved just for you!`;document.querySelector('#intro').classList.add('hidden');setTimeout(()=>document.querySelector('#welcome').classList.add('show'),450);serveCake();setTimeout(()=>document.querySelector('#message').classList.add('show'),2600);setTimeout(()=>document.querySelector('#replay').classList.add('show'),3300)}
+document.querySelector('#guestForm').addEventListener('submit',e=>{e.preventDefault();const n=document.querySelector('#guestName').value;if(n.trim())enter(n)});document.querySelector('#replay').addEventListener('click',()=>{serveCake();setTimeout(()=>document.querySelector('#message').classList.add('show'),1800)});
+try{const saved=JSON.parse(localStorage.getItem('birthdayGuest')||'null');if(saved&&saved.name&&Number.isInteger(saved.avatarIndex)&&saved.avatarIndex>=0&&saved.avatarIndex<avatars.length){document.querySelector('#guestName').value=saved.name;enter(saved.name,saved.avatarIndex)}}catch(e){}
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();avatar.position.y=Math.sin(t*2)*.035;avatar.rotation.y=Math.sin(t*.65)*.045;particles.forEach(p=>{p.position.y=p.userData.baseY+Math.sin(t*1.2+p.userData.phase)*.16});if(cakeStart){const p=Math.min(1,(performance.now()-cakeStart)/1250);const eased=1-Math.pow(1-p,3);cakeGroup.scale.setScalar(Math.max(.001,eased));cakeGroup.position.y=.25*(1-eased);if(p>=1)cakeStart=0}warm.intensity=62+Math.sin(t*2.1)*4;renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
